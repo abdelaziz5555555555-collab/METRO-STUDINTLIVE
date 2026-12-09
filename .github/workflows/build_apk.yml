@@ -1,0 +1,50 @@
+name: Build Metro Student Live APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Android project scaffolding
+        run: |
+          flutter create . --platforms=android --org com.metrolibrary --project-name metro_student_app
+          rm -rf test
+
+      - name: Configure Arabic App Name, Icons, and Permissions
+        run: python3 scripts/configure_android.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze lib --no-fatal-infos
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: metro-student-app-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
